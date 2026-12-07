@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="shinkai" data-shinkai-mood="night">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" id="metaThemeColor" content="#081120">
+  <title>Study Hub — 12 Môn Học</title>
+  <link rel="stylesheet" href="shared/music-orbit.css">
+  <style>
+    /* =========================================================================
+       STUDY HUB — EDITORIAL MINIMALIST PORTAL CSS (3 THEMES: SHINKAI, TOPO, FIBERS)
+       ========================================================================= */
+    :root {
+      --hub-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, Cambria, serif;
+      --bg: #081120;
+      --surface: rgba(11, 20, 36, 0.86);
+      --text: #eef4ff;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+      --border: rgba(148, 163, 184, 0.2);
+      --primary: #7dd3fc;
+      --accent: #7dd3fc;
+      --ok: #34d399;
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-theme="shinkai"] {
+      --bg: #081120;
+      --primary: #7dd3fc;
+      --accent: #7dd3fc;
+      --text: #eef4ff;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+    }
+    [data-theme="shinkai"][data-shinkai-mood="dusk"] {
+      --bg: #151226;
+      --primary: #fda4af;
+      --accent: #fda4af;
+    }
+    [data-theme="shinkai"][data-shinkai-mood="dawn"] {
+      --bg: #111827;
+      --primary: #fde68a;
+      --accent: #fde68a;
+    }
+    [data-theme="topography"] {
+      --bg: #040712;
+      --primary: #60a5fa;
+      --accent: #4f7cff;
+      --text: #eef2ff;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+    }
+    [data-theme="seastorm"] {
+      --bg: #071019;
+      --primary: #38bdf8;
+      --accent: #38bdf8;
+      --text: #eef6ff;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+    }
+    [data-theme="fibers"] {
+      --bg: #05060b;
+      --primary: #facc15;
+      --accent: #eab308;
+      --text: #fefce8;
+      --text-2: #e5e7eb;
+      --text-3: #9ca3af;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--hub-serif);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+    button {
+      font-family: var(--hub-serif);
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
+    }
+
+    .svg-ic {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* =========================================================================
+       ZERO-LATENCY GPU OPACITY CROSS-DISSOLVE (PRE-WARMED WEBGL2 & 2D CANVASES)
+       ========================================================================= */
+    .shinkai-stage,
+    .topography-container,
+    .ghost-fibers-container,
+    .video-bg-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      display: block;
+      opacity: 0;
+      visibility: hidden;
+      z-index: 0;
+      transform: translate3d(0, 0, 0);
+      will-change: opacity;
+      transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 260ms linear;
+    }
+    [data-theme="shinkai"] .shinkai-stage,
+    [data-theme="topography"] .topography-container,
+    [data-theme="fibers"] .ghost-fibers-container,
+    [data-theme="seastorm"] .video-bg-stage {
+      opacity: 1;
+      visibility: visible;
+      z-index: 1;
+    }
+    .video-bg-el {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .video-bg-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 45%, rgba(4, 10, 20, 0.12) 0%, rgba(4, 10, 20, 0.45) 100%);
+    }
+    .shinkai-canvas,
+    .topography-canvas,
+    .ghost-fibers-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .shinkai-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(4, 8, 18, 0.36) 100%);
+    }
+
+    /* =========================================================================
+       TOAST NOTIFICATION
+       ========================================================================= */
+    .combo-toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 120;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(9, 15, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 0.9rem;
+      letter-spacing: 0.01em;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .combo-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================================
+       WELCOME HUB (ZEN IDLE VIEW + EXPANDED 12-SUBJECT EDITORIAL PANEL)
+       ========================================================================= */
+    .welcome-hub {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 24px 16px max(34px, env(safe-area-inset-bottom, 34px));
+      background: transparent;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transition: background-color 260ms ease;
+    }
+    .welcome-hub.is-expanded {
+      align-items: center;
+      background: rgba(5, 9, 19, 0.72);
+    }
+
+    .hub-zen-bar {
+      position: fixed;
+      left: 50%;
+      bottom: max(30px, env(safe-area-inset-bottom, 30px));
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      z-index: 85;
+      transition: opacity 200ms ease, transform 220ms ease;
+    }
+    .welcome-hub.is-expanded .hub-zen-bar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(10px);
+    }
+
+    /* Mood switcher (visible only on Shinkai theme) */
+    .shinkai-zen-moods {
+      display: none;
+      align-items: center;
+      gap: 18px;
+    }
+    [data-theme="shinkai"] .welcome-hub:not(.is-expanded) .shinkai-zen-moods {
+      display: inline-flex;
+    }
+    .shinkai-mood-tab {
+      position: relative;
+      padding: 4px 2px 6px;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      color: rgba(238, 244, 255, 0.62);
+      text-shadow: 0 1px 10px rgba(4, 8, 18, 0.75);
+    }
+    .shinkai-mood-tab:hover {
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .shinkai-mood-tab.active,
+    .shinkai-mood-tab[aria-pressed="true"] {
+      color: #ffffff;
+    }
+    .shinkai-mood-tab.active::after,
+    .shinkai-mood-tab[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1.5px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    /* Clean borderless serif "Bắt đầu" trigger */
+    .hub-reveal-btn {
+      padding: 6px 14px;
+      font-size: 1.18rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 2px 14px rgba(4, 8, 18, 0.85);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 0;
+    }
+    .hub-reveal-btn:hover {
+      color: #ffffff;
+      border-bottom-color: var(--primary);
+    }
+
+    /* Expanded editorial sheet */
+    .hub-editorial {
+      width: min(860px, 100%);
+      max-height: calc(100dvh - 48px);
+      overflow-y: auto;
+      padding: 26px 26px 28px;
+      border-radius: 18px;
+      background: rgba(8, 14, 27, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .welcome-hub.is-expanded .hub-editorial {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .hub-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .hub-wordmark {
+      font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #f8fafc;
+    }
+    .hub-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(226, 232, 240, 0.72);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hub-close-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Borderless underline theme tabs */
+    .hub-theme-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 8px;
+    }
+    .hub-tab-btn {
+      position: relative;
+      padding: 4px 2px 6px;
+      font-size: 0.94rem;
+      color: rgba(203, 213, 225, 0.68);
+    }
+    .hub-tab-btn:hover {
+      color: rgba(248, 250, 252, 0.92);
+    }
+    .hub-tab-btn.active {
+      color: #ffffff;
+    }
+    .hub-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -9px;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    /* 12-Subject Clean Grid (Title + 3px Hairline Progress Bar only) */
+    .hub-grid-clean {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .hub-editorial {
+        padding: 20px 16px 22px;
+        border-radius: 14px;
+      }
+      .hub-grid-clean {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
+
+    .subj-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px 13px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .subj-tile:hover,
+    .subj-tile:focus-visible {
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(255, 255, 255, 0.22);
+      outline: none;
+    }
+    .subj-tile-title {
+      font-size: 1.02rem;
+      font-weight: 500;
+      line-height: 1.3;
+      color: #f8fafc;
+      letter-spacing: -0.005em;
+    }
+    .subj-tile-progress {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.11);
+      overflow: hidden;
+    }
+    .subj-tile-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 260ms ease;
+    }
+@media (prefers-reduced-motion: reduce) {
+      .shinkai-stage, .topography-container, .ghost-fibers-container,
+      .hub-editorial, .hub-zen-bar, .combo-toast {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="hub-is-open">
+  <div id="topoStage" class="topography-container" aria-hidden="true">
+    <canvas id="topoCanvas" class="topography-canvas"></canvas>
+  </div>
+  <div id="fibersStage" class="ghost-fibers-container" aria-hidden="true">
+    <canvas id="fibersCanvas" class="ghost-fibers-canvas"></canvas>
+  </div>
+  <div id="shinkaiStage" class="shinkai-stage" aria-hidden="true">
+    <canvas id="shinkaiCanvas" class="shinkai-canvas"></canvas>
+  </div>
+  <div id="seaStormStage" class="video-bg-stage" aria-hidden="true">
+    <video id="seaStormVideo" class="video-bg-el" muted loop playsinline webkit-playsinline preload="metadata" poster="videos/sea-storm.jpg" src="videos/sea-storm.mp4"></video>
+  </div>
+
+  <button type="button" class="music-corner-trigger" data-music-trigger title="Chọn nhạc nền" aria-label="Chọn nhạc nền">
+    <span class="music-trigger-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+  </button>
+
+  <div class="combo-toast" id="comboToast" role="status" aria-live="polite"></div>
+
+  <section class="welcome-hub" id="welcomeHub" aria-label="Màn hình chờ chọn môn học">
+    <div class="hub-zen-bar">
+      <div class="shinkai-zen-moods" id="shinkaiZenMoods" role="group" aria-label="Khung giờ Hồ Trăng">
+        <button type="button" class="shinkai-mood-tab" data-shinkai-pick="dawn" aria-pressed="false">Bình minh</button>
+        <button type="button" class="shinkai-mood-tab" data-shinkai-pick="dusk" aria-pressed="false">Hoàng hôn</button>
+        <button type="button" class="shinkai-mood-tab" data-shinkai-pick="night" aria-pressed="true">Đêm</button>
+      </div>
+      <button type="button" class="hub-reveal-btn" id="hubRevealBtn">Bắt đầu</button>
+    </div>
+
+    <div class="hub-inner hub-editorial">
+      <header class="hub-head-row">
+        <h1 class="hub-wordmark">Study Hub</h1>
+        <button type="button" class="hub-close-btn" id="hubCollapseBtn" title="Thu gọn để xem nền" aria-label="Thu gọn giao diện xem nền">
+          <svg class="svg-ic" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </header>
+
+      <nav class="hub-theme-tabs" id="hubThemeSwitch" aria-label="Chọn chủ đề nền">
+        <button type="button" class="hub-tab-btn active" data-hub-theme="shinkai">Hồ Trăng</button>
+        <button type="button" class="hub-tab-btn" data-hub-theme="topography">Địa hình</button>
+        <button type="button" class="hub-tab-btn" data-hub-theme="fibers">Sợi sáng</button>
+        <button type="button" class="hub-tab-btn" data-hub-theme="seastorm">Biển bão</button>
+      </nav>
+
+      <div class="hub-grid hub-grid-clean" id="hubSubjectGrid"></div>
+    </div>
+  </section>
+
+  <script src="subjects/catalog.js"></script>
+  <script src="shared/themes.js"></script>
+  <script>
+    (function initStudyHubPortal() {
+      var toastTimer = null;
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("comboToast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() {
+          el.classList.remove("show");
+        }, 2000);
+      }
+      window.showToast = showToast;
+
+      function getTileProgressPct(subjId) {
+        try {
+          var direct = localStorage.getItem("studyhub_pct_" + subjId);
+          if (direct !== null && direct !== "") {
+            var num = parseInt(direct, 10);
+            if (!isNaN(num)) return Math.max(0, Math.min(100, num));
+          }
+        } catch (e) {}
+        return 0;
+      }
+
+      function renderExternalSubjectCards() {
+        var grid = document.getElementById("hubSubjectGrid");
+        var catalog = window.SUBJECT_CATALOG || [];
+        if (!grid) return;
+
+        grid.innerHTML = catalog.map(function(s) {
+          var pct = getTileProgressPct(s.id);
+          var safeId = escapeHtml(s.id);
+          var safeName = escapeHtml(s.name);
+          return (
+            '<div class="subj-tile" role="button" tabindex="0" data-ext-subj="' + safeId + '">' +
+              '<span class="subj-tile-title">' + safeName + '</span>' +
+              '<div class="subj-tile-progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ ' + safeName + '">' +
+                '<div class="subj-tile-progress-fill" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+      window.renderExternalSubjectCards = renderExternalSubjectCards;
+
+      function openSubjectExternal(subjId) {
+        var catalog = window.SUBJECT_CATALOG || [];
+        var subj = null;
+        for (var i = 0; i < catalog.length; i++) {
+          if (catalog[i].id === subjId) { subj = catalog[i]; break; }
+        }
+        if (!subj || !subj.url) return;
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          window.location.href = subj.url;
+        } else {
+          showToast("Chưa có");
+        }
+      }
+
+      var welcomeHub = document.getElementById("welcomeHub");
+      var revealBtn = document.getElementById("hubRevealBtn");
+      var collapseBtn = document.getElementById("hubCollapseBtn");
+      var themeSwitch = document.getElementById("hubThemeSwitch");
+
+      if (revealBtn && welcomeHub) {
+        revealBtn.addEventListener("click", function() {
+          renderExternalSubjectCards();
+          welcomeHub.classList.add("is-expanded");
+        });
+      }
+      if (collapseBtn && welcomeHub) {
+        collapseBtn.addEventListener("click", function() {
+          welcomeHub.classList.remove("is-expanded");
+        });
+      }
+      if (themeSwitch) {
+        themeSwitch.addEventListener("click", function(e) {
+          var btn = e.target.closest("[data-hub-theme]");
+          if (!btn) return;
+          if (typeof window.setTheme === "function") {
+            window.setTheme(btn.getAttribute("data-hub-theme"), true);
+          }
+        });
+      }
+
+      document.addEventListener("click", function(e) {
+        var card = e.target.closest("[data-ext-subj]");
+        if (card) openSubjectExternal(card.getAttribute("data-ext-subj"));
+      });
+
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && welcomeHub && welcomeHub.classList.contains("is-expanded")) {
+          welcomeHub.classList.remove("is-expanded");
+          return;
+        }
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var card = e.target.closest("[data-ext-subj]");
+        if (card) {
+          e.preventDefault();
+          openSubjectExternal(card.getAttribute("data-ext-subj"));
+        }
+      });
+renderExternalSubjectCards();
+    })();
+  </script>
+  <script>window.STUDYHUB_MEDIA_BASE = "music/";</script>
+  <script src="music/tracks.js"></script>
+  <script src="shared/music-orbit.js"></script>
+</body>
+</html>
