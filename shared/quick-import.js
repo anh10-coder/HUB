@@ -147,7 +147,7 @@
     if (typeof initQuiz === "function") initQuiz(false);
     if (typeof syncDesktopNavGrid === "function") syncDesktopNavGrid();
     if (typeof updateStats === "function") updateStats();
-    if (window.self !== window.top) {
+    if ((window.__STUDYHUB_EMBED === true || /[?&]embed=1(?:&|$)/.test(window.location.search))) {
       try { window.parent.postMessage({ type: "studyhub:progress" }, "*"); } catch (e) {}
     }
   }

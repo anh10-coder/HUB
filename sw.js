@@ -1,5 +1,5 @@
 /* Study Hub Service Worker — Network-First for fresh GitHub updates + Offline fallback */
-const CACHE_NAME = "studyhub-shell-v2";
+const CACHE_NAME = "studyhub-shell-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

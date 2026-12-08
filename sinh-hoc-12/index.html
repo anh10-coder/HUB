@@ -6,8 +6,8 @@
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
   <meta name="theme-color" id="metaThemeColor" content="#081120">
   <title>Sinh Học 12 — Study Hub</title>
-  <link rel="stylesheet" href="../shared/subject-app.css">
-  <link rel="stylesheet" href="../shared/music-orbit.css">
+  <link rel="stylesheet" href="../shared/subject-app.css?v=3">
+  <link rel="stylesheet" href="../shared/music-orbit.css?v=3">
 </head>
 <body>
   <div id="topoStage" class="topography-container" aria-hidden="true">
@@ -381,50 +381,14 @@
 
   <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
 
-  <!-- CẤU HÌNH 12 MÔN HỌC TÁCH RỜI -->
-  <script>
-/* =========================================================================
-   DANH MỤC 12 MÔN HỌC (CẤU HÌNH TÁCH RỜI)
-   Để kích hoạt môn mới:
-   1. Tạo tệp subjects/<id>.js theo mẫu subjects/_template.js
-   2. Đổi ready: true và cập nhật count (số câu hỏi) bên dưới
-   ========================================================================= */
-window.SUBJECT_PACKS = window.SUBJECT_PACKS || {};
-window.SUBJECT_CATALOG = [
-  {
-    id: "hoa12",
-    name: "Hóa Học 12",
-    subtitle: "Đề cương Polymer · Chuẩn Bộ GD&ĐT",
-    icon: "⚗️",
-    accent: "#f59e0b",
-    file: "subjects/hoa12.js",
-    count: 112,
-    ready: true
-  },
-  { id: "toan12", name: "Toán Học 12", subtitle: "Hàm số · Tích phân · Oxyz", icon: "📐", accent: "#60a5fa", file: "subjects/toan12.js", count: 0, ready: false },
-  { id: "ly12", name: "Vật Lí 12", subtitle: "Dao động · Sóng · Điện xoay chiều", icon: "⚡", accent: "#38bdf8", file: "subjects/ly12.js", count: 0, ready: false },
-  { id: "sinh12", name: "Sinh Học 12", subtitle: "Di truyền · Tiến hóa · Sinh thái", icon: "🧬", accent: "#4ade80", file: "subjects/sinh12.js", count: 0, ready: false },
-  { id: "van12", name: "Ngữ Văn 12", subtitle: "Đọc hiểu · Nghị luận văn học", icon: "📖", accent: "#f472b6", file: "subjects/van12.js", count: 0, ready: false },
-  { id: "anh12", name: "Tiếng Anh 12", subtitle: "Ngữ pháp · Từ vựng · Đọc hiểu", icon: "🌐", accent: "#a78bfa", file: "subjects/anh12.js", count: 0, ready: false },
-  { id: "su12", name: "Lịch Sử 12", subtitle: "Lịch sử Việt Nam & Thế giới", icon: "🏛️", accent: "#fb923c", file: "subjects/su12.js", count: 0, ready: false },
-  { id: "dia12", name: "Địa Lí 12", subtitle: "Tự nhiên · Kinh tế · Vùng miền", icon: "🗺️", accent: "#2dd4bf", file: "subjects/dia12.js", count: 0, ready: false },
-  { id: "gdktpl12", name: "GDKT & Pháp Luật", subtitle: "Kinh tế thị trường · Quyền công dân", icon: "⚖️", accent: "#facc15", file: "subjects/gdktpl12.js", count: 0, ready: false },
-  { id: "tin12", name: "Tin Học 12", subtitle: "Mạng máy tính · HTML/CSS · CSDL", icon: "💻", accent: "#818cf8", file: "subjects/tin12.js", count: 0, ready: false },
-  { id: "cn12", name: "Công Nghệ 12", subtitle: "Kỹ thuật điện · Điện tử", icon: "🔧", accent: "#94a3b8", file: "subjects/cn12.js", count: 0, ready: false },
-  { id: "kynang12", name: "Ôn Tập Tổng Hợp", subtitle: "Đề trộn liên môn & luyện tốc độ", icon: "🎯", accent: "#fb7185", file: "subjects/kynang12.js", count: 0, ready: false }
-];
+  
 
-  </script>
-  <script>
-// Đã xóa đề cương Hóa Học 12 nhúng trực tiếp — dùng liên kết thư mục/GitHub riêng.
-  </script>
-
-  <script src="../shared/themes.js"></script>
+  <script src="../shared/themes.js?v=3"></script>
   <script src="questions.js"></script>
-  <script src="../shared/quick-import.js"></script>
-  <script src="../shared/subject-app.js"></script>
+  <script src="../shared/quick-import.js?v=3"></script>
+  <script src="../shared/subject-app.js?v=3"></script>
   <script>window.STUDYHUB_MEDIA_BASE = "../music/";</script>
-  <script src="../music/tracks.js"></script>
-  <script src="../shared/music-orbit.js"></script>
+  <script src="../music/tracks.js?v=3"></script>
+  <script src="../shared/music-orbit.js?v=3"></script>
 </body>
 </html>

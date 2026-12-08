@@ -5,7 +5,7 @@
    - Full audio controls: Play/Pause, Seek bar, Volume slider, Mute/Unmute
    ========================================================================= */
 (function initOrbitMusicPlayer() {
-  if (window.self !== window.top) {
+  if ((window.__STUDYHUB_EMBED === true || /[?&]embed=1(?:&|$)/.test(window.location.search))) {
     document.addEventListener("click", function(e) {
       var btn = e.target.closest("[data-music-trigger]");
       if (btn) window.parent.postMessage({ type: "studyhub:open-music" }, "*");

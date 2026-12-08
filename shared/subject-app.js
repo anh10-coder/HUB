@@ -1,7 +1,7 @@
 /* =========================================================================
        ⚡ CẤU HÌNH MẶC ĐỊNH (V14 · 112 CÂU CHUẨN BỘ GD&ĐT · 3 VIDEO NỀN)
        ========================================================================= */
-    var IS_EMBEDDED = (window.self !== window.top);
+    var IS_EMBEDDED = ((window.__STUDYHUB_EMBED === true || /[?&]embed=1(?:&|$)/.test(window.location.search)));
     if (IS_EMBEDDED) {
       document.documentElement.classList.add("is-embedded");
     }
@@ -2013,8 +2013,16 @@
     var FONT_LABELS = ["A-", "A", "A+", "A++"];
     var fontScaleIdx = 1;
     var activeSpeakIdx = -1;
+    var pomoFocusMin = 25;
+    var pomoBreakMin = 5;
+    try {
+      var _pf = parseInt(localStorage.getItem("studyhub_pomo_focus_min"), 10);
+      var _pb = parseInt(localStorage.getItem("studyhub_pomo_break_min"), 10);
+      if (!isNaN(_pf) && _pf >= 1 && _pf <= 180) pomoFocusMin = _pf;
+      if (!isNaN(_pb) && _pb >= 1 && _pb <= 60) pomoBreakMin = _pb;
+    } catch (e) {}
     var pomoMode = "focus";
-    var pomoRemaining = 25 * 60;
+    var pomoRemaining = pomoFocusMin * 60;
     var pomoTimerId = null;
 
     var browserEls = {
@@ -2248,7 +2256,7 @@
     function setPomoMode(mode) {
       stopPomo();
       pomoMode = mode;
-      pomoRemaining = (mode === "focus" ? 25 : 5) * 60;
+      pomoRemaining = (mode === "focus" ? pomoFocusMin : pomoBreakMin) * 60;
       if (browserEls.pomoModeTabs) {
         var tabs = browserEls.pomoModeTabs.querySelectorAll(".pomo-tab");
         for (var i = 0; i < tabs.length; i++) {
@@ -2256,6 +2264,44 @@
         }
       }
       renderPomoUI();
+    }
+
+    function initCustomPomoSetup() {
+      if (!browserEls.pomoTimeDisplay || document.getElementById("pomoCustomRow")) return;
+      var card = browserEls.pomoTimeDisplay.closest(".side-card") || browserEls.pomoTimeDisplay.parentNode;
+      if (!card) return;
+      var row = document.createElement("div");
+      row.id = "pomoCustomRow";
+      row.className = "pomo-custom-row";
+      row.innerHTML =
+        '<label class="pomo-field"><span>Học (phút)</span><input type="number" id="pomoFocusInput" min="1" max="180" value="' + pomoFocusMin + '"></label>' +
+        '<label class="pomo-field"><span>Nghỉ (phút)</span><input type="number" id="pomoBreakInput" min="1" max="60" value="' + pomoBreakMin + '"></label>';
+      var actions = browserEls.pomoToggleBtn ? browserEls.pomoToggleBtn.parentNode : null;
+      if (actions && actions.parentNode === card) {
+        card.insertBefore(row, actions);
+      } else {
+        card.appendChild(row);
+      }
+      var fIn = document.getElementById("pomoFocusInput");
+      var bIn = document.getElementById("pomoBreakInput");
+      function applyCustomPomo() {
+        var fv = parseInt(fIn.value, 10);
+        var bv = parseInt(bIn.value, 10);
+        if (!isNaN(fv) && fv >= 1 && fv <= 180) pomoFocusMin = fv;
+        if (!isNaN(bv) && bv >= 1 && bv <= 60) pomoBreakMin = bv;
+        try {
+          localStorage.setItem("studyhub_pomo_focus_min", String(pomoFocusMin));
+          localStorage.setItem("studyhub_pomo_break_min", String(pomoBreakMin));
+        } catch (e) {}
+        if (!pomoTimerId) {
+          pomoRemaining = (pomoMode === "focus" ? pomoFocusMin : pomoBreakMin) * 60;
+          renderPomoUI();
+        }
+      }
+      fIn.addEventListener("input", applyCustomPomo);
+      bIn.addEventListener("input", applyCustomPomo);
+      fIn.addEventListener("change", function() { fIn.value = String(pomoFocusMin); applyCustomPomo(); });
+      bIn.addEventListener("change", function() { bIn.value = String(pomoBreakMin); applyCustomPomo(); });
     }
 
     function togglePomo() {
@@ -2268,7 +2314,9 @@
         if (pomoRemaining <= 0) {
           stopPomo();
           playFanfareSfx();
-          showToast(pomoMode === "focus" ? "Hết 25 phút tập trung! Nghỉ 5 phút nhé." : "Hết giờ nghỉ! Sẵn sàng ôn tiếp.");
+          showToast(pomoMode === "focus"
+            ? ("Hết " + pomoFocusMin + " phút tập trung! Nghỉ " + pomoBreakMin + " phút nhé.")
+            : "Hết giờ nghỉ! Sẵn sàng ôn tiếp.");
           setPomoMode(pomoMode === "focus" ? "break" : "focus");
           return;
         }
@@ -2534,6 +2582,8 @@
     }
     if (browserEls.pomoToggleBtn) browserEls.pomoToggleBtn.addEventListener("click", togglePomo);
     if (browserEls.pomoResetBtn) browserEls.pomoResetBtn.addEventListener("click", function() { setPomoMode(pomoMode); });
+    initCustomPomoSetup();
+    renderPomoUI();
 
     if (browserEls.sideExportBtn) browserEls.sideExportBtn.addEventListener("click", exportStudyBackup);
     if (browserEls.sheetExportBtn) browserEls.sheetExportBtn.addEventListener("click", exportStudyBackup);
