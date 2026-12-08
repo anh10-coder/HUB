@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" id="metaThemeColor" content="#081120">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Study Hub — 12 Môn Học</title>
   <link rel="stylesheet" href="shared/music-orbit.css">
   <style>
@@ -436,6 +441,35 @@
         transition: none !important;
       }
     }
+
+    /* Persistent Iframe Workspace (music never interrupts across all 12 subjects) */
+    .subject-frame-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      background: transparent;
+      transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms linear;
+    }
+    .subject-frame-wrap.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .subject-frame-el {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+    }
+    body.subject-open .welcome-hub,
+    body.subject-open .music-corner-trigger {
+      opacity: 0;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="hub-is-open">
@@ -455,6 +489,10 @@
   <button type="button" class="music-corner-trigger" data-music-trigger title="Chọn nhạc nền" aria-label="Chọn nhạc nền">
     <span class="music-trigger-bars" aria-hidden="true"><span></span><span></span><span></span></span>
   </button>
+
+  <div class="subject-frame-wrap" id="subjectFrameWrap" aria-hidden="true">
+    <iframe class="subject-frame-el" id="subjectFrame" title="Không gian làm bài" allow="autoplay"></iframe>
+  </div>
 
   <div class="combo-toast" id="comboToast" role="status" aria-live="polite"></div>
 
@@ -546,6 +584,22 @@
       }
       window.renderExternalSubjectCards = renderExternalSubjectCards;
 
+      var frameWrap = document.getElementById("subjectFrameWrap");
+      var frameEl = document.getElementById("subjectFrame");
+
+      function closeSubjectFrame() {
+        if (!frameWrap || !frameEl) return;
+        frameWrap.classList.remove("is-active");
+        frameWrap.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("subject-open");
+        renderExternalSubjectCards();
+        setTimeout(function() {
+          if (!frameWrap.classList.contains("is-active")) {
+            frameEl.src = "about:blank";
+          }
+        }, 260);
+      }
+
       function openSubjectExternal(subjId) {
         var catalog = window.SUBJECT_CATALOG || [];
         var subj = null;
@@ -554,11 +608,32 @@
         }
         if (!subj || !subj.url) return;
         if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-          window.location.href = subj.url;
+          if (frameWrap && frameEl) {
+            var sep = subj.url.indexOf("?") === -1 ? "?" : "&";
+            frameEl.src = subj.url + sep + "embed=1";
+            frameWrap.classList.add("is-active");
+            frameWrap.setAttribute("aria-hidden", "false");
+            document.body.classList.add("subject-open");
+          } else {
+            window.location.href = subj.url;
+          }
         } else {
           showToast("Chưa có");
         }
       }
+
+      window.addEventListener("message", function(e) {
+        if (!e || !e.data || typeof e.data !== "object") return;
+        if (e.data.type === "studyhub:close") {
+          closeSubjectFrame();
+        } else if (e.data.type === "studyhub:open-music") {
+          if (typeof window.openOrbitMusicPlayer === "function") window.openOrbitMusicPlayer();
+        } else if (e.data.type === "studyhub:set-theme" && e.data.theme) {
+          if (typeof window.setTheme === "function") window.setTheme(e.data.theme, true);
+        } else if (e.data.type === "studyhub:progress") {
+          renderExternalSubjectCards();
+        }
+      });
 
       var welcomeHub = document.getElementById("welcomeHub");
       var revealBtn = document.getElementById("hubRevealBtn");
@@ -609,5 +684,12 @@ renderExternalSubjectCards();
   <script>window.STUDYHUB_MEDIA_BASE = "music/";</script>
   <script src="music/tracks.js"></script>
   <script src="shared/music-orbit.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./sw.js").catch(function() {});
+      });
+    }
+  </script>
 </body>
 </html>

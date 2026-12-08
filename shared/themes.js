@@ -32,6 +32,10 @@ function setTheme(themeName, savePref) {
     hubBtns[j].classList.toggle("active", hubBtns[j].getAttribute("data-hub-theme") === themeName);
   }
 
+  if (window.self !== window.top) {
+    if (savePref !== false) { try { localStorage.setItem("studyhub_theme_v1", themeName); } catch (e) {} }
+    return;
+  }
   if (themeName === "topography" && typeof window.wakeTopographyTheme === "function") {
     window.wakeTopographyTheme(false);
   }
@@ -3484,6 +3488,7 @@ void main() {
 initStudyHubTheme();
 
 (function prewarmInactiveThemes() {
+  if (window.self !== window.top) return;
   var scheduleIdle = window.requestIdleCallback || function(fn) { return setTimeout(fn, 250); };
   setTimeout(function() {
     scheduleIdle(function() {

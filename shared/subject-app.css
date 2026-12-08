@@ -3532,3 +3532,17 @@ button:focus:not(:focus-visible) { outline: none; box-shadow: none; }
   background: rgba(9, 18, 30, 0.84);
   border-color: rgba(125, 211, 252, 0.18);
 }
+
+/* =========================================================================
+   CHẾ ĐỘ NHÚNG TRONG STUDY HUB (?embed=1) — NHẠC & NỀN CHẠY LIỀN MẠCH Ở LỚP CHA
+   ========================================================================= */
+html.is-embedded,
+html.is-embedded body {
+  background: transparent !important;
+}
+html.is-embedded .shinkai-stage,
+html.is-embedded .topography-container,
+html.is-embedded .ghost-fibers-container,
+html.is-embedded .video-bg-stage {
+  display: none !important;
+}

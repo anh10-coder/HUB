@@ -1,6 +1,11 @@
 /* =========================================================================
        ⚡ CẤU HÌNH MẶC ĐỊNH (V14 · 112 CÂU CHUẨN BỘ GD&ĐT · 3 VIDEO NỀN)
        ========================================================================= */
+    var IS_EMBEDDED = (window.self !== window.top);
+    if (IS_EMBEDDED) {
+      document.documentElement.classList.add("is-embedded");
+    }
+
     var APP_CONFIG = {
       DEFAULT_THEME: "shinkai",
       DEFAULT_FOCUS_MODE: true,
@@ -14,7 +19,8 @@
     var THEME_META = {
       topography: { color: "#040712", effect: "none",       isVideo: false },
       fibers:     { color: "#05060b", effect: "none",       isVideo: false },
-      shinkai:    { color: "#081120", effect: "none",       isVideo: false }
+      shinkai:    { color: "#081120", effect: "none",       isVideo: false },
+      seastorm:   { color: "#071019", effect: "none",       isVideo: false }
     };
 
     var TOPIC_SHORT = [
@@ -692,13 +698,7 @@
       document.body.classList.toggle("fx-off", !effectsEnabled);
       buildAmbientParticles(type);
 
-      if (isVideoTheme(currentTheme)) {
-        startBgVideo(currentTheme);
-      } else {
-        stopBgVideo();
-      }
-
-      if (effectsEnabled && type !== "none" && !isVideoTheme(currentTheme)) {
+      if (effectsEnabled && type !== "none") {
         ensureFxLoop();
       } else if (fxBursts.length === 0 && fxRings.length === 0) {
         stopFxLoop();
@@ -709,10 +709,8 @@
     document.addEventListener("visibilitychange", function() {
       if (document.hidden) {
         stopFxLoop();
-        stopBgVideo();
       } else {
-        if (isVideoTheme(currentTheme)) startBgVideo(currentTheme);
-        if ((effectsEnabled && fxType !== "none" && !isVideoTheme(currentTheme)) || fxBursts.length > 0 || fxRings.length > 0) ensureFxLoop();
+        if ((effectsEnabled && fxType !== "none") || fxBursts.length > 0 || fxRings.length > 0) ensureFxLoop();
       }
     });
 
@@ -1885,7 +1883,7 @@
       var sw = e.target.closest(".theme-swatch");
       if (!sw) return;
       var t = sw.getAttribute("data-theme-pick");
-      if (t) window.setTheme(t, true);
+      if (t) { window.setTheme(t, true); if (IS_EMBEDDED) window.parent.postMessage({ type: "studyhub:set-theme", theme: t }, "*"); }
     });
 
     els.autoNextCheck.addEventListener("change", function() {
@@ -2705,7 +2703,9 @@
         cleanBtn.title = "Quay về Study Hub";
         homeBtn.parentNode.replaceChild(cleanBtn, homeBtn);
         cleanBtn.addEventListener("click", () => {
-          if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          if (IS_EMBEDDED) {
+            window.parent.postMessage({ type: "studyhub:close" }, "*");
+          } else if (window.location.protocol === "http:" || window.location.protocol === "https:") {
             window.location.href = data.hubUrl || "../";
           } else if (typeof showToast === "function") {
             showToast("Trên GitHub sẽ quay về Study Hub (" + (data.hubUrl || "../") + ")");
@@ -2730,6 +2730,7 @@
           }
           const pct = Math.min(100, Math.round((done / total) * 100));
           localStorage.setItem("studyhub_pct_" + data.id, String(pct));
+          if (IS_EMBEDDED) window.parent.postMessage({ type: "studyhub:progress" }, "*");
         } catch (e) {}
       };
 

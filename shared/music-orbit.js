@@ -5,6 +5,13 @@
    - Full audio controls: Play/Pause, Seek bar, Volume slider, Mute/Unmute
    ========================================================================= */
 (function initOrbitMusicPlayer() {
+  if (window.self !== window.top) {
+    document.addEventListener("click", function(e) {
+      var btn = e.target.closest("[data-music-trigger]");
+      if (btn) window.parent.postMessage({ type: "studyhub:open-music" }, "*");
+    });
+    return;
+  }
   var tracks = Array.isArray(window.STUDYHUB_TRACKS) ? window.STUDYHUB_TRACKS : [];
   if (!tracks.length) return;
 
@@ -50,6 +57,33 @@
   audio.muted = savedMuted;
 
   var activeIdx = savedIdx;
+  var pendingResumePos = null;
+  var shouldResumePlay = false;
+  try {
+    var savedPos = parseFloat(localStorage.getItem("studyhub_music_pos"));
+    var savedPlaying = localStorage.getItem("studyhub_music_playing") === "1";
+    var savedTs = parseInt(localStorage.getItem("studyhub_music_ts"), 10);
+    if (!isNaN(savedPos) && savedPos > 0) pendingResumePos = savedPos;
+    if (savedPlaying && !isNaN(savedTs) && (Date.now() - savedTs) < 60000) {
+      shouldResumePlay = true;
+    }
+  } catch (e) {}
+
+  function savePlaybackSnapshot() {
+    try {
+      localStorage.setItem("studyhub_music_idx", String(activeIdx));
+      localStorage.setItem("studyhub_music_pos", isFinite(audio.currentTime) ? audio.currentTime.toFixed(2) : "0");
+      localStorage.setItem("studyhub_music_playing", isPlaying ? "1" : "0");
+      localStorage.setItem("studyhub_music_ts", String(Date.now()));
+    } catch (e) {}
+  }
+
+  window.addEventListener("pagehide", savePlaybackSnapshot);
+  window.addEventListener("beforeunload", savePlaybackSnapshot);
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) savePlaybackSnapshot();
+  });
+
   var isPlaying = false;
   var isOpen = false;
   var isSeeking = false;
@@ -328,9 +362,13 @@
     syncTriggerPlayingState();
   }
 
-  function selectTrack(idx, autoPlay) {
+  function selectTrack(idx, autoPlay, keepPos) {
     activeIdx = (idx + tracks.length) % tracks.length;
-    try { localStorage.setItem("studyhub_music_idx", String(activeIdx)); } catch (e) {}
+    if (!keepPos) pendingResumePos = null;
+    try {
+      localStorage.setItem("studyhub_music_idx", String(activeIdx));
+      if (!keepPos) localStorage.setItem("studyhub_music_pos", "0");
+    } catch (e) {}
     glideTrackToFront(activeIdx);
 
     var t = tracks[activeIdx];
@@ -432,14 +470,26 @@
     audio.currentTime = (parseInt(this.value, 10) / 1000) * audio.duration;
   });
 
+  var lastSnapTs = 0;
   audio.addEventListener("timeupdate", function() {
     if (isSeeking || !isFinite(audio.duration) || audio.duration <= 0) return;
     curTimeEl.textContent = fmtTime(audio.currentTime);
     durTimeEl.textContent = fmtTime(audio.duration);
     seekBar.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+    var now = Date.now();
+    if (now - lastSnapTs > 1000) {
+      lastSnapTs = now;
+      savePlaybackSnapshot();
+    }
   });
   audio.addEventListener("loadedmetadata", function() {
     durTimeEl.textContent = fmtTime(audio.duration);
+    if (pendingResumePos !== null && isFinite(audio.duration) && pendingResumePos < audio.duration) {
+      audio.currentTime = pendingResumePos;
+      curTimeEl.textContent = fmtTime(pendingResumePos);
+      seekBar.value = String(Math.round((pendingResumePos / audio.duration) * 1000));
+      pendingResumePos = null;
+    }
   });
   audio.addEventListener("ended", function() {
     selectTrack(activeIdx + 1, true);
@@ -485,5 +535,20 @@
   });
 
   window.openOrbitMusicPlayer = openMusicModal;
-  syncPlayerUI();
+  if (tracks[activeIdx] && tracks[activeIdx].src) {
+    if (shouldResumePlay) {
+      selectTrack(activeIdx, true, true);
+      var unlockOnFirstTap = function() {
+        if (!isPlaying && shouldResumePlay) {
+          selectTrack(activeIdx, true, true);
+        }
+        window.removeEventListener("pointerdown", unlockOnFirstTap, true);
+      };
+      window.addEventListener("pointerdown", unlockOnFirstTap, true);
+    } else {
+      selectTrack(activeIdx, false, true);
+    }
+  } else {
+    syncPlayerUI();
+  }
 })();
