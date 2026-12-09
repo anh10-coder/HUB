@@ -3754,3 +3754,166 @@ initStudyHubTheme();
     window.syncCr7Theme(true);
   }
 })();
+
+/* =========================================================================
+   STUDY HUB — FULLSCREEN MODE (DESKTOP & MOBILE · NATIVE + iOS FALLBACK)
+   ========================================================================= */
+(function initStudyHubFullscreen() {
+  var pseudoActive = false;
+
+  function getNativeFsEl() {
+    return document.fullscreenElement
+      || document.webkitFullscreenElement
+      || document.mozFullScreenElement
+      || document.msFullscreenElement
+      || null;
+  }
+
+  function isFullscreenActive() {
+    return !!getNativeFsEl() || pseudoActive;
+  }
+
+  function syncFsUI() {
+    var active = isFullscreenActive();
+    document.documentElement.classList.toggle("is-fullscreen-active", active);
+    document.documentElement.classList.toggle("is-pseudo-fullscreen", pseudoActive && !getNativeFsEl());
+    var btns = document.querySelectorAll("[data-fs-trigger]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", active ? "true" : "false");
+      var label = active ? "Thoát toàn màn hình" : "Toàn màn hình";
+      btns[i].setAttribute("title", label);
+      btns[i].setAttribute("aria-label", label);
+    }
+    window.dispatchEvent(new Event("resize"));
+  }
+
+  function notifyFs(msg) {
+    if (typeof window.showToast === "function") {
+      window.showToast(msg);
+      return;
+    }
+    var toast = document.getElementById("comboToast");
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(window.__fsToastTimer);
+    window.__fsToastTimer = setTimeout(function() {
+      toast.classList.remove("show");
+    }, 2600);
+  }
+
+  function enterPseudoFs(showHint) {
+    pseudoActive = true;
+    try { window.scrollTo(0, 1); } catch (e) {}
+    syncFsUI();
+    if (showHint) {
+      var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      notifyFs(isIOS
+        ? "Đã mở rộng toàn màn hình (iPhone: Chia sẻ → Thêm vào MH chính để ẩn thanh địa chỉ)"
+        : "Đã bật chế độ toàn màn hình");
+    }
+  }
+
+  function toggleFullscreen() {
+    if (window.__STUDYHUB_EMBED === true || /[?&]embed=1(?:&|$)/.test(window.location.search)) {
+      try { window.parent.postMessage({ type: "studyhub:toggle-fullscreen" }, "*"); } catch (e) {}
+      return;
+    }
+
+    if (getNativeFsEl()) {
+      var exitFn = document.exitFullscreen
+        || document.webkitExitFullscreen
+        || document.mozCancelFullScreen
+        || document.msExitFullscreen;
+      if (exitFn) {
+        try {
+          var res = exitFn.call(document);
+          if (res && typeof res.catch === "function") {
+            res.catch(function() { pseudoActive = false; syncFsUI(); });
+          }
+        } catch (e) {
+          pseudoActive = false;
+          syncFsUI();
+        }
+      }
+      pseudoActive = false;
+      syncFsUI();
+      return;
+    }
+
+    if (pseudoActive) {
+      pseudoActive = false;
+      syncFsUI();
+      notifyFs("Đã thoát chế độ toàn màn hình");
+      return;
+    }
+
+    var root = document.documentElement;
+    var reqFn = root.requestFullscreen
+      || root.webkitRequestFullscreen
+      || root.mozRequestFullScreen
+      || root.msRequestFullscreen;
+
+    if (reqFn) {
+      try {
+        var p = reqFn.call(root, { navigationUI: "hide" });
+        if (p && typeof p.then === "function") {
+          p.then(function() {
+            pseudoActive = false;
+            syncFsUI();
+          }).catch(function() {
+            enterPseudoFs(true);
+          });
+        } else {
+          syncFsUI();
+        }
+      } catch (e) {
+        try {
+          var p2 = reqFn.call(root);
+          if (p2 && typeof p2.catch === "function") {
+            p2.catch(function() { enterPseudoFs(true); });
+          }
+        } catch (e2) {
+          enterPseudoFs(true);
+        }
+      }
+    } else {
+      enterPseudoFs(true);
+    }
+  }
+
+  document.addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-fs-trigger]");
+    if (!btn) return;
+    e.preventDefault();
+    toggleFullscreen();
+  });
+
+  document.addEventListener("fullscreenchange", syncFsUI);
+  document.addEventListener("webkitfullscreenchange", syncFsUI);
+  document.addEventListener("mozfullscreenchange", syncFsUI);
+  document.addEventListener("MSFullscreenChange", syncFsUI);
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape" && pseudoActive && !getNativeFsEl()) {
+      pseudoActive = false;
+      syncFsUI();
+      return;
+    }
+    if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable)) return;
+      toggleFullscreen();
+    }
+  });
+
+  window.addEventListener("message", function(e) {
+    if (e && e.data && e.data.type === "studyhub:toggle-fullscreen") {
+      toggleFullscreen();
+    }
+  });
+
+  window.toggleStudyHubFullscreen = toggleFullscreen;
+  syncFsUI();
+})();
