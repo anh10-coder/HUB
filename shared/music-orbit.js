@@ -497,6 +497,8 @@
 
   function openMusicModal() {
     isOpen = true;
+    window.__STUDYHUB_MUSIC_OPEN = true;
+    if (typeof window.syncCr7Theme === "function") window.syncCr7Theme(false);
     syncPlayerUI();
     layoutOrbitFrame();
     overlay.classList.add("is-open");
@@ -505,10 +507,14 @@
 
   function closeMusicModal() {
     isOpen = false;
+    window.__STUDYHUB_MUSIC_OPEN = false;
     overlay.classList.remove("is-open");
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
+    }
+    if (typeof window.syncCr7Theme === "function" && window.currentTheme === "cr7") {
+      window.syncCr7Theme(true);
     }
   }
 

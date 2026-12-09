@@ -6,8 +6,9 @@
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg">
   <meta name="theme-color" id="metaThemeColor" content="#081120">
   <title>Ngữ Văn 12 — Study Hub</title>
-  <link rel="stylesheet" href="../shared/subject-app.css?v=3">
-  <link rel="stylesheet" href="../shared/music-orbit.css?v=3">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
+  <link rel="stylesheet" href="../shared/subject-app.css?v=10">
+  <link rel="stylesheet" href="../shared/music-orbit.css?v=10">
 </head>
 <body>
   <div id="topoStage" class="topography-container" aria-hidden="true">
@@ -19,8 +20,35 @@
   <div id="shinkaiStage" class="shinkai-stage" aria-hidden="true">
     <canvas id="shinkaiCanvas" class="shinkai-canvas"></canvas>
   </div>
-  <div id="seaStormStage" class="video-bg-stage" aria-hidden="true">
-    <video id="seaStormVideo" class="video-bg-el" muted loop playsinline webkit-playsinline preload="metadata" poster="../videos/sea-storm.jpg" src="../videos/sea-storm.mp4"></video>
+  <div id="cr7Stage" class="cr7-stage" aria-hidden="true">
+    <div id="cr7AmbientGlow" class="cr7-ambient-glow"></div>
+    <div id="cr7LayerBg" class="cr7-layer-bg">
+      <div class="cr7-prism"></div>
+      <div class="cr7-spot-l"></div>
+      <div class="cr7-spot-r"></div>
+      <div class="cr7-watermark">7</div>
+    </div>
+    <div id="cr7LayerRoar" class="cr7-layer-roar">
+      <img src="../assets/cr7/roar.png" alt="" decoding="async" draggable="false">
+    </div>
+    <div id="cr7LayerAura" class="cr7-layer-aura"></div>
+    <div id="cr7LayerHero" class="cr7-layer-hero">
+      <img src="../assets/cr7/hero.png" alt="" decoding="async" draggable="false">
+    </div>
+    <div class="cr7-layer-veil"></div>
+    <canvas id="cr7ParticleCanvas" class="cr7-layer-particles"></canvas>
+    <div id="cr7GoatTag" class="cr7-goat-tag">GOAT</div>
+    <div id="cr7LayerSig" class="cr7-layer-signature">
+      <div class="cr7-sig-wrap">
+        <img id="cr7SigImg" class="cr7-sig-base" src="../assets/cr7/sig.png" alt="" decoding="async" draggable="false">
+        <div class="cr7-sig-sheen"><div id="cr7SigSheenBand" class="cr7-sig-sheen-band"></div></div>
+        <canvas id="cr7SigSparkleCanvas" class="cr7-sig-sparkles"></canvas>
+      </div>
+    </div>
+    <div id="cr7LayerInscr" class="cr7-layer-inscription">
+      <div class="cr7-inscription-name">CRISTIANO RONALDO</div>
+    </div>
+    <div id="cr7LayerGlare" class="cr7-layer-glare"></div>
   </div>
 
   <canvas id="fxCanvas" aria-hidden="true"></canvas>
@@ -259,8 +287,8 @@
           <button type="button" class="theme-swatch" data-theme-pick="shinkai">
             <span class="swatch-dot" style="background:linear-gradient(135deg,#12264a,#9ec5ff,#f7e7c8)"></span>Hồ Trăng
           </button>
-          <button type="button" class="theme-swatch" data-theme-pick="seastorm">
-            <span class="swatch-dot" style="background:linear-gradient(135deg,#0c4a6e,#38bdf8);"></span>Biển bão
+          <button type="button" class="theme-swatch" data-theme-pick="cr7">
+            <span class="swatch-dot" style="background:linear-gradient(135deg,#2a2520,#eac064);"></span>7
           </button>
         </div>
       </div>
@@ -383,12 +411,12 @@
 
   
 
-  <script src="../shared/themes.js?v=3"></script>
+  <script src="../shared/themes.js?v=10"></script>
   <script src="questions.js"></script>
-  <script src="../shared/quick-import.js?v=3"></script>
-  <script src="../shared/subject-app.js?v=3"></script>
+  <script src="../shared/quick-import.js?v=10"></script>
+  <script src="../shared/subject-app.js?v=10"></script>
   <script>window.STUDYHUB_MEDIA_BASE = "../music/";</script>
-  <script src="../music/tracks.js?v=3"></script>
-  <script src="../shared/music-orbit.js?v=3"></script>
+  <script src="../music/tracks.js?v=10"></script>
+  <script src="../shared/music-orbit.js?v=10"></script>
 </body>
 </html>

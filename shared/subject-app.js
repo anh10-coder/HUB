@@ -20,7 +20,7 @@
       topography: { color: "#040712", effect: "none",       isVideo: false },
       fibers:     { color: "#05060b", effect: "none",       isVideo: false },
       shinkai:    { color: "#081120", effect: "none",       isVideo: false },
-      seastorm:   { color: "#071019", effect: "none",       isVideo: false }
+      cr7:        { color: "#050507", effect: "none",       isVideo: false }
     };
 
     var TOPIC_SHORT = [

@@ -1,5 +1,5 @@
 /* Study Hub Service Worker — Network-First for fresh GitHub updates + Offline fallback */
-const CACHE_NAME = "studyhub-shell-v3";
+const CACHE_NAME = "studyhub-shell-v10";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,10 @@ const SHELL_ASSETS = [
   "./shared/music-orbit.css",
   "./shared/music-orbit.js",
   "./shared/subject-app.css",
-  "./shared/subject-app.js"
+  "./shared/subject-app.js",
+  "./assets/cr7/roar.png",
+  "./assets/cr7/hero.png",
+  "./assets/cr7/sig.png"
 ];
 
 self.addEventListener("install", (event) => {

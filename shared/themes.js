@@ -6,7 +6,7 @@ var STUDYHUB_THEME_META = {
   shinkai:    { color: "#081120" },
   topography: { color: "#040712" },
   fibers:     { color: "#05060b" },
-  seastorm:   { color: "#071019" }
+  cr7:        { color: "#050507" }
 };
 window.STUDYHUB_THEME_META = STUDYHUB_THEME_META;
 
@@ -14,6 +14,7 @@ var currentTheme = "shinkai";
 window.currentTheme = currentTheme;
 
 function setTheme(themeName, savePref) {
+  if (themeName === "seastorm") themeName = "cr7";
   if (!STUDYHUB_THEME_META[themeName]) themeName = "shinkai";
   currentTheme = themeName;
   window.currentTheme = themeName;
@@ -45,14 +46,8 @@ function setTheme(themeName, savePref) {
   if (typeof window.syncShinkaiTheme === "function") {
     window.syncShinkaiTheme(themeName === "shinkai");
   }
-  var seaVid = document.getElementById("seaStormVideo");
-  if (seaVid) {
-    if (themeName === "seastorm") {
-      var p = seaVid.play();
-      if (p && typeof p.catch === "function") p.catch(function() {});
-    } else {
-      seaVid.pause();
-    }
+  if (typeof window.syncCr7Theme === "function") {
+    window.syncCr7Theme(themeName === "cr7");
   }
 
   if (savePref !== false) {
@@ -72,6 +67,8 @@ function initStudyHubTheme() {
       || localStorage.getItem("hoa12_polymer_chuanbo_112_v15_theme")
       || "";
   } catch (e) {}
+  if (urlTheme === "seastorm") urlTheme = "cr7";
+  if (savedTheme === "seastorm") savedTheme = "cr7";
   var chosen = (urlTheme && STUDYHUB_THEME_META[urlTheme])
     ? urlTheme
     : ((savedTheme && STUDYHUB_THEME_META[savedTheme]) ? savedTheme : "shinkai");
@@ -3487,32 +3484,273 @@ void main() {
    ========================================================================= */
 initStudyHubTheme();
 
-(function prewarmInactiveThemes() {
-  if ((window.__STUDYHUB_EMBED === true || /[?&]embed=1(?:&|$)/.test(window.location.search))) return;
-  var scheduleIdle = window.requestIdleCallback || function(fn) { return setTimeout(fn, 250); };
-  setTimeout(function() {
-    scheduleIdle(function() {
-      if (currentTheme !== "topography" && typeof window.prewarmTopographyTheme === "function") {
-        window.prewarmTopographyTheme();
-      }
-      setTimeout(function() {
-        scheduleIdle(function() {
-          if (currentTheme !== "fibers" && typeof window.prewarmGhostFibersTheme === "function") {
-            window.prewarmGhostFibersTheme();
-          }
-        });
-      }, 350);
-    });
-  }, 650);
-})();
+/* Lazy-init WebGL2 themes on demand to prevent mobile GPU black-tile stalls */
 
-document.addEventListener("visibilitychange", function() {
-  var seaVid = document.getElementById("seaStormVideo");
-  if (!seaVid) return;
-  if (document.hidden || currentTheme !== "seastorm") {
-    seaVid.pause();
-  } else {
-    var p = seaVid.play();
-    if (p && typeof p.catch === "function") p.catch(function() {});
+
+/* =========================================================================
+   CHỦ ĐỀ 7 — CR7 IMMORTAL FULL-BLEED AUTO-RESPONSIVE ENGINE (NGUYÊN BẢN · ANTI-FLICKER)
+   ========================================================================= */
+(function initCr7ThemeEngine() {
+  if (window.__STUDYHUB_EMBED === true || /[?&]embed=1(?:&|$)/.test(window.location.search)) return;
+  var stage = document.getElementById("cr7Stage");
+  var canvas = document.getElementById("cr7ParticleCanvas");
+  var sigCanvas = document.getElementById("cr7SigSparkleCanvas");
+  var sigImg = document.getElementById("cr7SigImg");
+  if (!stage || !canvas || !sigCanvas) return;
+
+  var ctx = canvas.getContext("2d");
+  var sigCtx = sigCanvas.getContext("2d");
+  if (!ctx || !sigCtx) return;
+
+  var elGlow = document.getElementById("cr7AmbientGlow");
+  var elBg = document.getElementById("cr7LayerBg");
+  var elRoar = document.getElementById("cr7LayerRoar");
+  var elAura = document.getElementById("cr7LayerAura");
+  var elHero = document.getElementById("cr7LayerHero");
+  var elGoat = document.getElementById("cr7GoatTag");
+  var elSig = document.getElementById("cr7LayerSig");
+  var elSheenBand = document.getElementById("cr7SigSheenBand");
+  var elInscr = document.getElementById("cr7LayerInscr");
+  var elGlare = document.getElementById("cr7LayerGlare");
+
+  var SIG_PATH = [[0.011, 0.964], [0.022, 0.964], [0.056, 0.911], [0.078, 0.884], [0.122, 0.839], [0.167, 0.795], [0.194, 0.768], [0.239, 0.732], [0.289, 0.714], [0.278, 0.679], [0.267, 0.571], [0.267, 0.473], [0.222, 0.536], [0.217, 0.634], [0.167, 0.607], [0.178, 0.571], [0.2, 0.536], [0.172, 0.429], [0.2, 0.393], [0.239, 0.339], [0.283, 0.295], [0.3, 0.277], [0.344, 0.241], [0.389, 0.205], [0.411, 0.214], [0.444, 0.179], [0.472, 0.161], [0.522, 0.152], [0.578, 0.161], [0.6, 0.214], [0.594, 0.25], [0.561, 0.321], [0.539, 0.357], [0.506, 0.42], [0.478, 0.464], [0.444, 0.455], [0.433, 0.5], [0.422, 0.571], [0.394, 0.58], [0.4, 0.679], [0.394, 0.75], [0.422, 0.75], [0.467, 0.714], [0.5, 0.643], [0.511, 0.607], [0.533, 0.536], [0.544, 0.464], [0.55, 0.438], [0.639, 0.438], [0.661, 0.357], [0.672, 0.321], [0.689, 0.286], [0.706, 0.205], [0.717, 0.179], [0.733, 0.143], [0.75, 0.062], [0.756, 0.071], [0.844, 0.089], [0.806, 0.179], [0.794, 0.214], [0.778, 0.286], [0.772, 0.321], [0.756, 0.429], [0.756, 0.464], [0.75, 0.536], [0.778, 0.5], [0.794, 0.446], [0.817, 0.393], [0.828, 0.357], [0.85, 0.286], [0.867, 0.25], [0.889, 0.179], [0.922, 0.107], [0.939, 0.071], [0.972, 0.018], [0.989, 0.179], [0.983, 0.25], [0.956, 0.321], [0.917, 0.321], [0.928, 0.25], [0.939, 0.214], [0.956, 0.17], [0.706, 0.429], [0.683, 0.5], [0.667, 0.536], [0.661, 0.571], [0.639, 0.625], [0.594, 0.643], [0.6, 0.607], [0.617, 0.527], [0.622, 0.5], [0.594, 0.679], [0.378, 0.607], [0.356, 0.643], [0.328, 0.67], [0.333, 0.714], [0.328, 0.759], [0.283, 0.804], [0.25, 0.786], [0.272, 0.75], [0.217, 0.83], [0.189, 0.866], [0.178, 0.893], [0.15, 0.929], [0.144, 0.714], [0.15, 0.67], [0.111, 0.607], [0.111, 0.571], [0.128, 0.518], [0.156, 0.464], [0.356, 0.741], [0.389, 0.786], [0.356, 0.536], [0.344, 0.5], [0.35, 0.455], [0.378, 0.438], [0.378, 0.357], [0.372, 0.295], [0.394, 0.259], [0.35, 0.339]];
+  var MAX_PARALLAX = 22;
+  var PARTICLE_COUNT = 42;
+  var particles = [];
+  var targetX = 0, targetY = 0, currentX = 0, currentY = 0;
+  var isInteracting = false, lastInteractTime = 0;
+  var rafId = 0, active = false;
+  var lastW = 0, lastH = 0, lastSW = 0, lastSH = 0;
+
+  function getDpr() {
+    var raw = window.devicePixelRatio || 1;
+    var cap = (window.innerWidth <= 768) ? 1.25 : 2;
+    return Math.min(raw, cap);
   }
-});
+
+  function resizeCr7Canvases() {
+    var dpr = getDpr();
+    var rect = canvas.getBoundingClientRect();
+    var cssW = Math.max(1, Math.round(rect.width || window.innerWidth));
+    var cssH = Math.max(1, Math.round(rect.height || window.innerHeight));
+    var w = Math.max(1, Math.floor(cssW * dpr));
+    var h = Math.max(1, Math.floor(cssH * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      lastW = cssW;
+      lastH = cssH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var sRect = sigCanvas.getBoundingClientRect();
+    var sCssW = Math.round(sRect.width || 0);
+    var sCssH = Math.round(sRect.height || 0);
+    if (sCssW > 0 && sCssH > 0) {
+      var sw = Math.max(1, Math.floor(sCssW * dpr));
+      var sh = Math.max(1, Math.floor(sCssH * dpr));
+      if (sigCanvas.width !== sw || sigCanvas.height !== sh) {
+        sigCanvas.width = sw;
+        sigCanvas.height = sh;
+        lastSW = sCssW;
+        lastSH = sCssH;
+      }
+      sigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  function initParticles() {
+    particles.length = 0;
+    var w = canvas.clientWidth || window.innerWidth || 400;
+    var h = canvas.clientHeight || window.innerHeight || 700;
+    for (var i = 0; i < PARTICLE_COUNT; i++) {
+      var isBokeh = i < 10;
+      particles.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: isBokeh ? (3.0 + Math.random() * 4.0) : (0.7 + Math.random() * 1.6),
+        depth: isBokeh ? (0.25 + Math.random() * 0.35) : (0.55 + Math.random() * 0.9),
+        vx: (Math.random() - 0.5) * 0.14,
+        vy: isBokeh ? (-0.07 - Math.random() * 0.12) : (-0.14 - Math.random() * 0.25),
+        alpha: isBokeh ? (0.08 + Math.random() * 0.14) : (0.22 + Math.random() * 0.6),
+        phase: Math.random() * Math.PI * 2,
+        isBokeh: isBokeh
+      });
+    }
+  }
+
+  function updatePointer(clientX, clientY) {
+    if (!active) return;
+    var w = window.innerWidth || 1;
+    var h = window.innerHeight || 1;
+    targetX = Math.max(-1, Math.min(1, ((clientX / w) - 0.5) * 2));
+    targetY = Math.max(-1, Math.min(1, ((clientY / h) - 0.5) * 2));
+    isInteracting = true;
+    lastInteractTime = performance.now();
+  }
+
+  window.addEventListener("pointermove", function(e) {
+    if (!active) return;
+    if (e.pointerType === "mouse" || e.buttons > 0 || e.pressure > 0) {
+      updatePointer(e.clientX, e.clientY);
+    }
+  }, { passive: true });
+  window.addEventListener("pointerleave", function() { isInteracting = false; }, { passive: true });
+  window.addEventListener("touchmove", function(e) {
+    if (!active || !e.touches || !e.touches.length) return;
+    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener("touchend", function() { isInteracting = false; }, { passive: true });
+  window.addEventListener("resize", function() {
+    if (!active) return;
+    resizeCr7Canvases();
+  }, { passive: true });
+  window.addEventListener("orientationchange", function() {
+    if (!active) return;
+    setTimeout(resizeCr7Canvases, 140);
+  });
+  if (sigImg) {
+    sigImg.addEventListener("load", function() {
+      if (active) resizeCr7Canvases();
+    });
+  }
+
+  function applyTransforms(px, py) {
+    if (elBg) elBg.style.transform = "translate3d(" + (-px * 0.35).toFixed(2) + "px," + (-py * 0.35).toFixed(2) + "px,0)";
+    if (elRoar) elRoar.style.transform = "translate3d(" + (-px * 0.16).toFixed(2) + "px," + (-py * 0.16).toFixed(2) + "px,0)";
+    if (elAura) elAura.style.transform = "translate3d(calc(-50% + " + (px * 0.1).toFixed(2) + "px)," + (py * 0.1).toFixed(2) + "px,0)";
+    if (elHero) elHero.style.transform = "translate3d(" + (px * 0.38).toFixed(2) + "px," + (py * 0.38).toFixed(2) + "px,0)";
+    if (elGoat) elGoat.style.transform = "translate3d(" + (px * 0.22).toFixed(2) + "px," + (py * 0.22).toFixed(2) + "px,0)";
+    if (elSig) elSig.style.transform = "translate3d(calc(-50% + " + (px * 0.72).toFixed(2) + "px)," + (py * 0.72).toFixed(2) + "px,0)";
+    if (elInscr) elInscr.style.transform = "translate3d(" + (px * 0.45).toFixed(2) + "px," + (py * 0.45).toFixed(2) + "px,0)";
+    if (elSheenBand) elSheenBand.style.transform = "translate3d(" + (currentX * 36).toFixed(2) + "%,0,0)";
+  }
+
+  function tick(now) {
+    if (!active || document.hidden || document.body.classList.contains("fx-off") || window.__STUDYHUB_MUSIC_OPEN === true) {
+      rafId = 0;
+      return;
+    }
+    var t = now * 0.001;
+    if (!isInteracting && (now - lastInteractTime > 1800)) {
+      targetX = Math.sin(t * 0.6) * 0.32;
+      targetY = Math.cos(t * 0.45) * 0.22;
+    }
+
+    currentX += (targetX - currentX) * 0.09;
+    currentY += (targetY - currentY) * 0.09;
+
+    applyTransforms(currentX * MAX_PARALLAX, currentY * MAX_PARALLAX);
+
+    var w = canvas.clientWidth || lastW || window.innerWidth;
+    var h = canvas.clientHeight || lastH || window.innerHeight;
+    if (Math.abs(w - lastW) > 2 || Math.abs(h - lastH) > 2) {
+      resizeCr7Canvases();
+    }
+    ctx.clearRect(0, 0, w, h);
+
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.x += p.vx + currentX * 0.32 * p.depth;
+      p.y += p.vy + currentY * 0.16 * p.depth;
+      if (p.y < -16) { p.y = h + 16; p.x = Math.random() * w; }
+      if (p.x < -16) p.x = w + 16;
+      if (p.x > w + 16) p.x = -16;
+
+      var twinkle = 0.65 + 0.35 * Math.sin(t * 2.2 + p.phase);
+      var a = p.alpha * twinkle;
+      var radius = p.r * (p.isBokeh ? 2.2 : 2.5);
+      var grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
+      if (p.isBokeh) {
+        grad.addColorStop(0, "rgba(255, 224, 152, " + a.toFixed(3) + ")");
+        grad.addColorStop(0.55, "rgba(218, 178, 92, " + (a * 0.48).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(218, 178, 92, 0)");
+      } else {
+        grad.addColorStop(0, "rgba(255, 244, 198, " + a.toFixed(3) + ")");
+        grad.addColorStop(0.5, "rgba(224, 162, 68, " + (a * 0.48).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(224, 162, 68, 0)");
+      }
+      ctx.beginPath();
+      ctx.fillStyle = grad;
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    var sw = sigCanvas.clientWidth;
+    var sh = sigCanvas.clientHeight;
+    if (sw > 0 && sh > 0 && (Math.abs(sw - lastSW) > 2 || Math.abs(sh - lastSH) > 2)) {
+      resizeCr7Canvases();
+    }
+    if (sw > 0 && sh > 0) {
+      sigCtx.clearRect(0, 0, sw, sh);
+      if (sigImg && sigImg.complete && sigImg.naturalWidth > 0 && SIG_PATH.length > 0) {
+        var nPts = SIG_PATH.length;
+        var headPos = (t * 28) % nPts;
+        sigCtx.save();
+        sigCtx.globalCompositeOperation = "source-over";
+        sigCtx.drawImage(sigImg, 0, 0, sw, sh);
+        sigCtx.globalCompositeOperation = "source-in";
+        sigCtx.fillStyle = "rgba(0, 0, 0, 1)";
+        sigCtx.fillRect(0, 0, sw, sh);
+
+        var pulses = [
+          { head: headPos, tailLen: 26, peak: 1.0 },
+          { head: (headPos + nPts * 0.52) % nPts, tailLen: 18, peak: 0.62 }
+        ];
+        sigCtx.globalCompositeOperation = "source-atop";
+        for (var pIdx = 0; pIdx < pulses.length; pIdx++) {
+          var pulse = pulses[pIdx];
+          for (var k = pulse.tailLen; k >= 0; k--) {
+            var idx = Math.floor((pulse.head - k + nPts) % nPts);
+            var pt = SIG_PATH[idx];
+            var cx = pt[0] * sw;
+            var cy = pt[1] * sh;
+            var u = 1 - (k / pulse.tailLen);
+            var intensity = Math.pow(u, 2.2) * pulse.peak;
+            var rad = (10 + u * 24) * (sw / 280);
+            var g = sigCtx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+            if (u > 0.72) {
+              g.addColorStop(0, "rgba(255, 255, 250, " + Math.min(1, intensity * 1.15).toFixed(3) + ")");
+              g.addColorStop(0.32, "rgba(255, 236, 160, " + (intensity * 0.85).toFixed(3) + ")");
+              g.addColorStop(0.7, "rgba(232, 168, 56, " + (intensity * 0.35).toFixed(3) + ")");
+              g.addColorStop(1, "rgba(232, 168, 56, 0)");
+            } else {
+              g.addColorStop(0, "rgba(255, 224, 128, " + (intensity * 0.78).toFixed(3) + ")");
+              g.addColorStop(0.55, "rgba(218, 148, 42, " + (intensity * 0.32).toFixed(3) + ")");
+              g.addColorStop(1, "rgba(218, 148, 42, 0)");
+            }
+            sigCtx.fillStyle = g;
+            sigCtx.beginPath();
+            sigCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+            sigCtx.fill();
+          }
+        }
+        sigCtx.restore();
+      }
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  window.syncCr7Theme = function(shouldRun) {
+    active = !!shouldRun && !document.hidden && !document.body.classList.contains("fx-off") && window.__STUDYHUB_MUSIC_OPEN !== true;
+    if (active) {
+      resizeCr7Canvases();
+      if (!particles.length) initParticles();
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  document.addEventListener("visibilitychange", function() {
+    if (typeof window.syncCr7Theme === "function") {
+      window.syncCr7Theme(!document.hidden && window.currentTheme === "cr7");
+    }
+  });
+
+  if (window.currentTheme === "cr7") {
+    window.syncCr7Theme(true);
+  }
+})();
