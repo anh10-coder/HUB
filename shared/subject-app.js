@@ -56,6 +56,24 @@
     var RAW_QUESTIONS = (window.SUBJECT_PACKS && window.SUBJECT_PACKS["hoa12"]) ? window.SUBJECT_PACKS["hoa12"].questions : [];
 
     var SEARCH_CACHE = [];
+    function rebuildSearchCacheForCurrentQuestions() {
+      SEARCH_CACHE.length = 0;
+      for (var _si = 0; _si < RAW_QUESTIONS.length; _si++) {
+        var _sq = RAW_QUESTIONS[_si];
+        var _sparts = [];
+        if (_sq.qPre) _sparts.push(_sq.qPre);
+        if (_sq.table && _sq.table.title) _sparts.push(_sq.table.title);
+        if (_sq.img && _sq.img.caption) _sparts.push(_sq.img.caption);
+        if (_sq.q) _sparts.push(_sq.q);
+        if (_sq.type === "mcq" && Array.isArray(_sq.o)) _sparts.push(_sq.o.join(" "));
+        else if (_sq.type === "tf" && Array.isArray(_sq.items)) {
+          for (var _tj = 0; _tj < _sq.items.length; _tj++) _sparts.push(_sq.items[_tj].text || "");
+        } else if (_sq.a !== undefined) {
+          _sparts.push(String(_sq.a));
+        }
+        SEARCH_CACHE[_sq.id !== undefined ? _sq.id : _si] = normalizeText(_sparts.join(" "));
+      }
+    }
     for (var _i = 0; _i < RAW_QUESTIONS.length; _i++) {
       var _rq = RAW_QUESTIONS[_i];
       _rq.id = _i;
@@ -841,7 +859,7 @@
       if (typeof src !== "string") return false;
       var s = src.trim();
       if (!s || /["'<>\s]/.test(s)) return false;
-      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return true;
+      if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s)) return true;
       if (/^(https?:\/\/|\.\.?\/|\/)[^\s"'<>]+$/i.test(s)) return true;
       return false;
     }
@@ -1995,6 +2013,141 @@
         }
       }
     });
+
+    // Xử lý chọn đáp án TN, Đúng/Sai, Trả lời ngắn & đánh dấu câu hỏi
+    els.quizContainer.addEventListener("click", function(e) {
+      var optBtn = e.target.closest("[data-opt]");
+      if (optBtn) {
+        var qIdx = parseInt(optBtn.getAttribute("data-q"), 10);
+        var optIdx = parseInt(optBtn.getAttribute("data-opt"), 10);
+        if (!isNaN(qIdx) && !isNaN(optIdx)) handleMcq(qIdx, optIdx, e.clientX, e.clientY);
+        return;
+      }
+      var tfBtn = e.target.closest("[data-tf-q]");
+      if (tfBtn) {
+        var tq = parseInt(tfBtn.getAttribute("data-tf-q"), 10);
+        var ti = parseInt(tfBtn.getAttribute("data-tf-i"), 10);
+        var tv = tfBtn.getAttribute("data-tf-val") === "true";
+        if (!isNaN(tq) && !isNaN(ti)) handleTf(tq, ti, tv, e.clientX, e.clientY);
+        return;
+      }
+      var saBtn = e.target.closest("[data-sa-check]");
+      if (saBtn) {
+        var sq = parseInt(saBtn.getAttribute("data-sa-check"), 10);
+        if (!isNaN(sq)) handleSaCheck(sq, e.clientX, e.clientY);
+        return;
+      }
+      var markBtn = e.target.closest("[data-mark]");
+      if (markBtn) {
+        var mq = parseInt(markBtn.getAttribute("data-mark"), 10);
+        if (!isNaN(mq)) toggleBookmark(mq, e.clientX, e.clientY);
+        return;
+      }
+    });
+
+    els.quizContainer.addEventListener("input", function(e) {
+      var saInp = e.target.closest("[data-sa-q]");
+      if (!saInp) return;
+      var sq = parseInt(saInp.getAttribute("data-sa-q"), 10);
+      if (!isNaN(sq)) handleSaInput(sq, saInp.value);
+    });
+
+    els.quizContainer.addEventListener("keydown", function(e) {
+      if (e.key !== "Enter") return;
+      var saInp = e.target.closest("[data-sa-q]");
+      if (!saInp) return;
+      var sq = parseInt(saInp.getAttribute("data-sa-q"), 10);
+      if (!isNaN(sq)) {
+        e.preventDefault();
+        handleSaCheck(sq, 0, 0);
+      }
+    });
+
+    // Điều hướng dock, tìm kiếm, bộ lọc phần/chế độ/trạng thái
+    if (els.prevQBtn) {
+      els.prevQBtn.addEventListener("click", function() {
+        if (focusPoolPos > 0) goFocusPoolPos(focusPoolPos - 1, "prev");
+      });
+    }
+    if (els.nextQBtn) {
+      els.nextQBtn.addEventListener("click", function() {
+        if (focusPoolPos < focusPool.length - 1) goFocusPoolPos(focusPoolPos + 1, "next");
+      });
+    }
+    if (els.dockCenterBtn) els.dockCenterBtn.addEventListener("click", function() { openSheet(els.mapSheet); });
+    if (els.listMapBtn) els.listMapBtn.addEventListener("click", function() { openSheet(els.mapSheet); });
+    if (els.listRetryBtn) els.listRetryBtn.addEventListener("click", retryWrong);
+    if (els.bannerRetryWrongBtn) els.bannerRetryWrongBtn.addEventListener("click", retryWrong);
+    if (els.bannerResetBtn) {
+      els.bannerResetBtn.addEventListener("click", function() {
+        clearProgress();
+        initQuiz(false);
+        window.scrollTo(0, 0);
+      });
+    }
+    if (els.listTopBtn) {
+      els.listTopBtn.addEventListener("click", function() {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    if (els.searchToggleBtn) {
+      els.searchToggleBtn.addEventListener("click", function() {
+        var open = els.searchBar.classList.toggle("open");
+        if (open && els.searchInput) els.searchInput.focus();
+      });
+    }
+    if (els.searchCloseBtn) {
+      els.searchCloseBtn.addEventListener("click", function() {
+        els.searchBar.classList.remove("open");
+        if (els.searchInput && els.searchInput.value) {
+          els.searchInput.value = "";
+          applyFilters();
+        }
+      });
+    }
+    if (els.searchInput) {
+      els.searchInput.addEventListener("input", function() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(applyFilters, 140);
+      });
+    }
+    if (els.topicSelect) {
+      els.topicSelect.addEventListener("change", function() {
+        currentTopic = this.value || "all";
+        initQuiz(false);
+        window.scrollTo(0, 0);
+      });
+    }
+    if (els.viewChips) {
+      els.viewChips.addEventListener("click", function(e) {
+        var b = e.target.closest("[data-view]");
+        if (!b) return;
+        setFocusMode(b.getAttribute("data-view") === "focus");
+      });
+    }
+    if (els.statusChips) {
+      els.statusChips.addEventListener("click", function(e) {
+        var b = e.target.closest("[data-status]");
+        if (!b) return;
+        currentStatus = b.getAttribute("data-status") || "all";
+        syncSettingsUI();
+        applyFilters();
+        closeAllSheets();
+      });
+    }
+    if (els.activeChips) {
+      els.activeChips.addEventListener("click", function(e) {
+        if (!e.target.closest("#clearAllFiltersBtn, .f-chip-clear")) return;
+        var topicChanged = (currentTopic !== "all");
+        currentTopic = "all";
+        currentStatus = "all";
+        if (els.topicSelect) els.topicSelect.value = "all";
+        if (els.searchInput) els.searchInput.value = "";
+        syncSettingsUI();
+        if (topicChanged) initQuiz(false);
+        else applyFilters();
+      });
+    }
 
     // Vuốt trái/phải đổi câu trên điện thoại
     var touchStartX = 0, touchStartY = 0;

@@ -3967,3 +3967,31 @@ html.is-embedded .video-bg-stage {
   .q-data-table { font-size: 0.78rem; }
   .q-data-table th, .q-data-table td { padding: 5px 6px; }
 }
+
+/* =========================================================================
+   SỬA HIỂN THỊ NÚT TOÀN MÀN HÌNH (DESKTOP & MOBILE, ĐỘC LẬP MUSIC CSS)
+   ========================================================================= */
+[data-fs-trigger] svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  display: block;
+}
+[data-fs-trigger] .fs-ic-exit {
+  display: none;
+}
+html.is-fullscreen-active [data-fs-trigger] .fs-ic-enter {
+  display: none;
+}
+html.is-fullscreen-active [data-fs-trigger] .fs-ic-exit {
+  display: block;
+}
+html.is-pseudo-fullscreen body {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
