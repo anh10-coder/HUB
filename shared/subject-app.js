@@ -811,6 +811,11 @@
     }
 
     function buildQuestionFromPerm(raw, perm) {
+      var media = {
+        qPre: raw.qPre || "",
+        table: raw.table || null,
+        img: raw.img || null
+      };
       if (raw.type === "mcq") {
         var p = (Array.isArray(perm) && perm.length === raw.o.length) ? perm : [0, 1, 2, 3];
         var opts = [], ans = 0;
@@ -818,7 +823,7 @@
           opts.push(raw.o[p[k]]);
           if (p[k] === raw.a) ans = k;
         }
-        return { rawId: raw.id, type: "mcq", perm: p, t: raw.t, q: raw.q, o: opts, a: ans, e: raw.e || "" };
+        return { rawId: raw.id, type: "mcq", perm: p, t: raw.t, q: raw.q, qPre: media.qPre, table: media.table, img: media.img, o: opts, a: ans, e: raw.e || "" };
       }
 
       if (raw.type === "tf") {
@@ -826,10 +831,53 @@
         for (var j = 0; j < raw.items.length; j++) {
           itemsCopy.push({ k: raw.items[j].k, text: raw.items[j].text, a: raw.items[j].a });
         }
-        return { rawId: raw.id, type: "tf", perm: null, t: raw.t, q: raw.q, items: itemsCopy, e: raw.e || "" };
+        return { rawId: raw.id, type: "tf", perm: null, t: raw.t, q: raw.q, qPre: media.qPre, table: media.table, img: media.img, items: itemsCopy, e: raw.e || "" };
       }
 
-      return { rawId: raw.id, type: "sa", perm: null, t: raw.t, q: raw.q, a: raw.a, e: raw.e || "" };
+      return { rawId: raw.id, type: "sa", perm: null, t: raw.t, q: raw.q, qPre: media.qPre, table: media.table, img: media.img, a: raw.a, e: raw.e || "" };
+    }
+
+    function isSafeImageSrc(src) {
+      if (typeof src !== "string") return false;
+      var s = src.trim();
+      if (!s || /["'<>\s]/.test(s)) return false;
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return true;
+      if (/^(https?:\/\/|\.\.?\/|\/)[^\s"'<>]+$/i.test(s)) return true;
+      return false;
+    }
+
+    function renderQuestionMedia(item) {
+      var out = "";
+      if (item.table) {
+        var tb = item.table;
+        var thead = "";
+        if (tb.headers && tb.headers.length) {
+          thead = "<thead><tr>" + tb.headers.map(function(h) { return "<th>" + escapeHtml(h) + "</th>"; }).join("") + "</tr></thead>";
+        }
+        var tbody = "";
+        if (tb.rows && tb.rows.length) {
+          tbody = "<tbody>" + tb.rows.map(function(row) {
+            return "<tr>" + row.map(function(c, ci) {
+              return ci === 0 ? '<td class="q-td-label">' + escapeHtml(c) + "</td>" : "<td>" + escapeHtml(c) + "</td>";
+            }).join("") + "</tr>";
+          }).join("") + "</tbody>";
+        }
+        out += '<div class="q-media-box q-table-box">' +
+          (tb.title ? '<div class="q-media-title">' + escapeHtml(tb.title) + '</div>' : '') +
+          (tb.unit ? '<div class="q-media-unit">' + escapeHtml(tb.unit) + '</div>' : '') +
+          '<div class="q-table-scroll"><table class="q-data-table">' + thead + tbody + '</table></div>' +
+          (tb.source ? '<div class="q-media-source">' + escapeHtml(tb.source) + '</div>' : '') +
+        '</div>';
+      }
+      if (item.img && isSafeImageSrc(item.img.src)) {
+        var im = item.img;
+        out += '<div class="q-media-box q-chart-box">' +
+          '<div class="q-chart-frame"><img class="q-chart-img" src="' + escapeHtml(im.src) + '" alt="' + escapeHtml(im.caption || "Biểu đồ") + '" loading="lazy"></div>' +
+          (im.caption ? '<div class="q-media-title q-chart-cap">' + escapeHtml(im.caption) + '</div>' : '') +
+          (im.source ? '<div class="q-media-source">' + escapeHtml(im.source) + '</div>' : '') +
+        '</div>';
+      }
+      return out;
     }
 
     /* =========================================================================
@@ -1291,7 +1339,9 @@
               '</button>' +
             '</div>' +
           '</div>' +
-          '<div class="question-text">' + escapeHtml(item.q) + '</div>' +
+          (item.qPre
+            ? ('<div class="question-text question-pre">' + escapeHtml(item.qPre) + '</div>' + renderQuestionMedia(item) + (item.q ? '<div class="question-text">' + escapeHtml(item.q) + '</div>' : ''))
+            : ('<div class="question-text">' + escapeHtml(item.q) + '</div>' + renderQuestionMedia(item))) +
           bodyHtml +
           '<div class="feedback" id="q-' + idx + '-fb"></div>' +
           expHtml +
@@ -2162,7 +2212,11 @@
       var item = activeQuestions[idx];
       if (!item) return;
 
-      var parts = [item.q];
+      var parts = [];
+      if (item.qPre) parts.push(item.qPre);
+      if (item.table && item.table.title) parts.push(item.table.title);
+      if (item.img && item.img.caption) parts.push(item.img.caption);
+      if (item.q) parts.push(item.q);
       if (item.type === "mcq" && item.o) {
         for (var i = 0; i < item.o.length; i++) {
           parts.push("Đáp án " + LETTERS[i] + ": " + item.o[i]);
